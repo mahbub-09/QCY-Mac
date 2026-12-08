@@ -1,0 +1,11 @@
+PRODUCT_BUNDLE_IDENTIFIER = org.qcymac.companion
+PRODUCT_NAME = QCY-Mac
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_CFBundleDisplayName = QCY-Mac
+INFOPLIST_KEY_LSUIElement = YES
+INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = Connect to your selected QCY earbuds to read battery information and control noise modes.
+CODE_SIGN_IDENTITY = -
+ENABLE_HARDENED_RUNTIME = YES
+ALWAYS_SEARCH_USER_PATHS = NO

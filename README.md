@@ -207,7 +207,6 @@ Hardware acceptance was performed by owner report on the one identified N20 Pro 
 - Identifier-only reconnection without advertisements remains unverified.
 - Touch controls and firmware management are not supported.
 - Older macOS runtimes and Intel Macs remain unverified.
-- Public binary distribution is not available.
 
 ## Roadmap
 
@@ -218,8 +217,8 @@ Hardware acceptance was performed by owner report on the one identified N20 Pro 
 - [ ] Validate launch at login on the target Mac.
 - [ ] Investigate battery zero and charging-case semantics.
 - [ ] Verify additional devices and macOS/Intel combinations.
-- [ ] Complete distribution signing, notarization and a downloadable release.
-- [ ] Establish redistributable application branding.
+- [x] Publish the ad-hoc signed arm64 v0.2.1 release; Apple notarization remains unavailable.
+- [x] Establish the original QCY-Mac application branding in the public source and release.
 
 No dates or compatibility promises are attached to incomplete items.
 

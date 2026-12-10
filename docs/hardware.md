@@ -34,7 +34,7 @@ All requested tools were present; nothing was installed. The source, tests and p
 
 ## EXP-004 Android capture · 2026-12-09
 
-The owner reported Android 16, QCY app 4.0.7 and Bluetooth HCI snoop logging enabled; the phone was connected through wireless ADB debugging. Android did not expose a filtered-mode choice in the reported UI. A sanitized snoop stream was selected and analyzed offline with the existing TShark script. See [EXP-004](experiments.md#exp-004-anc-scenes-and-transparency-adjustments).
+The owner reported Android 16, QCY app 4.0.7 and Bluetooth HCI snoop logging enabled; the phone was connected through wireless ADB debugging. Android did not expose a filtered-mode choice in the reported UI. A sanitized snoop stream was selected and analyzed offline with the existing TShark script. See [EXP-004](experiments.md#exp-004--anc-scenes-and-transparency-adjustments).
 
 No phone configuration was changed by ADB, and no Mac protocol command was sent during EXP-004.
 
@@ -42,7 +42,7 @@ No phone configuration was changed by ADB, and no Mac protocol command was sent 
 
 The CLI was denied Bluetooth access only when run inside the workspace sandbox; an authorized run outside the sandbox reported authorization allowed and Bluetooth powered on. A scan while the earbuds were connected to Mac audio found no model advertisement. After the owner disconnected the audio endpoint, the CLI matched the verified N20 Pro product advertisement and connected over A002. Android QCY was closed/disconnected, and the installed QCY-Mac app was quit. The initial audio-playback check was owner-confirmed. No competing control session was present.
 
-The CLI built successfully, all 20 offline tests passed (12 RCSP and 8 shared session tests), and the updated native application source built successfully into temporary DerivedData; the installed v0.1.0 app was not changed. CLI usage is documented in [README](../README.md#build-and-install).
+The CLI built successfully, all 20 offline tests passed (12 RCSP and 8 shared session tests), and the updated native application source built successfully into temporary DerivedData; the installed v0.1.0 app was not changed. CLI usage is documented in [README](../README.md#build-test-and-install).
 
 Eight advanced writes were accepted with status-00 ACKs and matching independent state notifications. ACK latency ranged 43.9–72.8 ms (mean 56.4 ms); state notifications arrived 882.6–1411.0 ms after submission (mean 1218.8 ms). After the Commuting 2 confirmation, the CLI link disconnected. The owner reports hearing an actual shutdown voice prompt and manually powering the earbuds on; the earbuds then automatically reconnected to Mac audio. A subsequent CLI state read reported Commuting 2, though its ordering relative to manual power-on was not established. This was the initial run; the resumed completion and its limitations are recorded below.
 

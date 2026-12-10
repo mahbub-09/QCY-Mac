@@ -43,6 +43,14 @@ final class PacketTests: XCTestCase {
         XCTAssertEqual(try transaction.receive(reply), .battery([70, 70, 0]))
     }
 
+    func testBatteryFieldsPreserveZeroAndUnknownRawValues() throws {
+        let request = Packet.batteryQuery(sequence: 0x71)
+        let response = Packet(kind: .response(status: 0), opcode: 0xFF, sequence: 0x71,
+                              payload: [0x2F, 3, 0, 255, 128])
+        let fields = try BatteryFields(response: response, request: request)
+        XCTAssertEqual([fields.firstRaw, fields.secondRaw, fields.unknownThird], [0, 255, 128])
+    }
+
     func testInvalidFrames() {
         for length in 0..<reply.count {
             XCTAssertThrowsError(try Packet.decode(Array(reply.prefix(length))))

@@ -69,3 +69,38 @@ EXP-003 on firmware V2.2.11 identified RCSP opcode **FF**, QCY item **17**, carr
 **Current-state read.** Android frame 833 used `FE DC BA C0 FF 00 04 9B FE 01 17 EF`. Frame 839 returned `FE DC BA 00 FF 00 07 00 9B 17 03 02 05 00 EF`. The reply contains status, echoed sequence, item 17, length 03 and three raw bytes. Interpret the first value byte as the reported mode and preserve the trailing bytes. A set command is confirmed only by the full requested three-byte value in a subsequent device state report after a matching success ACK.
 
 **macOS verification.** The Mac read Normal and completed nine owner-confirmed changes on firmware V2.2.11, including three during playback. See the [complete packets and callback latencies](experiments.md#live-macos-noise-control-verification). Battery fields remain in raw wire order and EXP-002 is postponed.
+
+## EXP-004 · ANC scene and level fields
+
+On the same N20 Pro and firmware, the owner reported that QCY app 4.0.7 exposed Adaptive, Noisy and Commuting under ANC. Adaptive had no bar control; Noisy and Commuting each had three unlabeled bars, with B1 selected on entry. Transparency had no additional controls. These are observations of the app UI on this unit.
+
+The marked capture independently varied item 17's second and third value bytes:
+
+| App selection | Item 17 value bytes | Evidence |
+|---|---|---|
+| Adaptive | `01 05 00` | M3, write frame 2387 at 387.717 s; state frame 2410 at 388.683 s |
+| Noisy B1 / B2 / B3 | `01 01 00` / `01 01 01` / `01 01 02` | Frames 3055 / 3167 / 3308 at 614.563 / 656.555 / 697.546 s; reversals reproduced values |
+| Commuting B1 / B2 / B3 | `01 02 00` / `01 02 01` / `01 02 02` | Frames 3830 / 3959 / 4023 at 835.282 / 863.995 / 884.538 s; reversals reproduced values |
+| Normal | `02 00 00` | Frame 4544 at 1021.455 s |
+| Transparency | `03 01 04` | Frame 4817 at 1094.343 s |
+
+For the tested app settings, byte one selects Normal/ANC/Transparency, byte two distinguishes the ANC scene, and byte three selects B1/B2/B3 for Noisy and Commuting. The mapping is supported by marked single-control changes, reversals, matching app display and state reports. Adaptive's hidden/unsupported level range was not probed. Transparency exposes no scene or intensity control in this app version.
+
+Switching through Normal and Transparency restored the prior Commuting B2 and Noisy B2 selections on return. The controlled setting writes used item 17. Background item reads and unrelated device notifications were also present; no other setting write was identified. Across the selected capture link, all 40 item 17 writes had a sequence-matched status `00` ACK and a subsequent matching item 17 state notification. This is Android app capture evidence, not a macOS write test. Keep these values in protocol research until the owner separately approves their implementation; do not send unverified variations from the Mac. Detailed procedure and evidence limits are recorded in [EXP-004](experiments.md#exp-004-anc-scenes-and-transparency-adjustments).
+
+## EXP-005 · macOS command verification, partial
+
+Using the typed CLI model, macOS sent eight configurations already documented by EXP-003/004: Adaptive; Noisy levels 1, 2, 3, 2, 1; and Commuting levels 1, 2. Every transaction used opcode `FF`, item `17`, value length `03`, and a fresh sequence from `58` through `5F`. Each received a sequence-matched status `00` acknowledgement and an independent item 17 state notification with the requested three bytes. Full TX frames and per-command elapsed times are in the [EXP-005 record](experiments.md#exp-005-macos-advanced-anc-verification--paused-after-shutdown-event). These were live macOS writes, distinct from the Android app capture and offline tests.
+
+After Commuting level 2 was confirmed, the CLI link dropped; the owner reports an actual shutdown voice prompt and manual power-on. A subsequent state read reported Commuting level 2, but the order of that read relative to manual power-on is unverified. No cause is established and no additional setting writes were sent. Treat EXP-005 as paused pending investigation; do not describe full power-cycle persistence as verified.
+
+## EXP-005 completion update
+
+The resumed EXP-005 run supersedes the paused status above. The owner reports automatic power-off after five minutes without a normal Bluetooth connection. The earlier BLE-only session lacked ordinary audio connectivity, making that behavior the leading explanation for the shutdown, not a measured causal determination. All nine documented configurations were verified during continuous Mac playback: 11 resumed writes received success ACKs and matching independent state reports, and the owner confirmed audible changes and uninterrupted playback after each. The first BLE session lasted 321.6 seconds with no shutdown; controlled BLE reconnection retained Noisy 3. Normal was restored and audibly confirmed at the end. Battery raw fields remained `100,100,0`. All 20 offline tests and CLI/Release builds pass. The shared retrieval improvements remain available; reconnect solely by identifier without advertisements remains untested. The installed v0.1.0 app is unchanged and all implementation/documentation changes remain uncommitted. SwiftUI integration can now be planned after review, with the persistence and compatibility limits documented in the complete experiment record. See [complete results](experiments.md#exp-005-resumed-with-ordinary-audio-connected).
+
+The v0.2.0 GUI acceptance used only the nine previously verified item 17 tuples; no new protocol commands were introduced. Owner-reported GUI changes matched the documented device configurations and remained compatible with continuous audio. Abnormal response paths remain offline-test evidence, not additional live protocol claims.
+
+## EXP-002 resumed battery evidence
+
+Two unequal observations with independent app labels verify item 2F field one=Left and field two=Right on the tested pair. First, QCY showed Left 50% / Right 70%; Android replies and a Mac read-only query returned `50,70,00` (Mac sequence `61`, fields `32 46 00`). In the reverse comparison, QCY showed Left 100% / Right 50%, and the Mac query returned `64 32 00` (sequence `5A`). The owner reported uninterrupted audio during the 6.7-second Mac BLE read. These nonzero raw values matched the displayed percentages. Earlier `60,00,00` and `50,00,00` reports while one bud was unavailable suggest zero can accompany missing data, but actual 0% versus unavailable is not distinguished. Byte three has no confirmed meaning; quantization, delay, case behavior and one-side-in-case handling remain open. The v0.2.1 preview may label the first two fields and show the observed nonzero values as percentages while retaining raw zero.
+

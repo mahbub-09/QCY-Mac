@@ -23,6 +23,8 @@ logcat*
 *.local.*
 *.xcconfig
 !App/App.xcconfig
+QCY-Mac.icns
+App/Resources/QCY-Mac.icns
 *.pem
 *.p12
 

@@ -15,13 +15,20 @@ public final class EarbudSession: ObservableObject {
     @Published public private(set) var state = ConnectionState.idle
     @Published public private(set) var candidates: [EarbudCandidate] = []
     @Published public private(set) var confirmed: NoiseMode?
+    @Published public private(set) var confirmedConfiguration: NoiseDeviceState?
     @Published public private(set) var battery: [UInt8]?
+    @Published public private(set) var batteryUpdatedAt: Date?
     @Published public private(set) var pending: NoiseMode?
+    @Published public private(set) var pendingConfiguration: NoiseConfiguration?
     @Published public private(set) var acknowledged = false
     @Published public private(set) var busy = false
     @Published public private(set) var message: String?
+    public private(set) var lastConfirmedANC: NoiseConfiguration?
+    public private(set) var lastConfirmedNoisyLevel: NoiseLevel?
+    public private(set) var lastConfirmedCommutingLevel: NoiseLevel?
 
     private let retryDelays: [TimeInterval]
+    private let batteryPollingInterval: TimeInterval
     private let makeLink: () -> ControlLink
     private var link: ControlLink?
     private var selected: UUID?
@@ -31,14 +38,16 @@ public final class EarbudSession: ObservableObject {
     private var deadline: Timer?
     private var polling: Timer?
     private var noise: NoiseTransaction?
+    private var advancedNoise: AdvancedNoiseTransaction?
     private var batteryRead: BatteryTransaction?
     private var queuedWrite: [UInt8]?
     private var needsBattery = false
     private var nextSequence = UInt8.random(in: .min ... .max)
 
     public convenience init() { self.init(makeLink: { BluetoothLink() }) }
-    init(retryDelays: [TimeInterval] = [2, 5, 15], makeLink: @escaping () -> ControlLink) {
+    init(retryDelays: [TimeInterval] = [2, 5, 15], batteryPollingInterval: TimeInterval = 30, makeLink: @escaping () -> ControlLink) {
         self.retryDelays = retryDelays
+        self.batteryPollingInterval = batteryPollingInterval
         self.makeLink = makeLink
     }
 
@@ -106,7 +115,9 @@ public final class EarbudSession: ObservableObject {
         link = nil
         candidates = []
         confirmed = nil
+        confirmedConfiguration = nil
         battery = nil
+        batteryUpdatedAt = nil
         resetCommand()
         needsBattery = false
     }
@@ -141,6 +152,7 @@ public final class EarbudSession: ObservableObject {
                 }
                 guard state == .starting else { return }
                 state = .scanning
+                link?.retrieve()
                 link?.scan()
                 later(10) { self.endScan() }
             } else if adapter != .unknown || state != .starting {
@@ -149,7 +161,9 @@ public final class EarbudSession: ObservableObject {
                 polling?.invalidate()
                 resetCommand()
                 confirmed = nil
+                confirmedConfiguration = nil
                 battery = nil
+                batteryUpdatedAt = nil
                 needsBattery = false
                 candidates = []
                 message = adapter == .unauthorized ? "Allow Bluetooth access in System Settings → Privacy & Security." : "Bluetooth is unavailable."
@@ -157,7 +171,7 @@ public final class EarbudSession: ObservableObject {
             }
         case .candidates(let devices):
             guard state == .scanning else { return }
-            candidates = devices.filter(\.matchesModel)
+            candidates = devices.filter { $0.matchesModel || $0.name.lowercased().contains("n20") }
         case .connected, .service: break
         case .inventory(let write, let notify):
             guard state == .connecting else { return }
@@ -170,10 +184,10 @@ public final class EarbudSession: ObservableObject {
             state = .ready
             message = nil
             needsBattery = true
-            polling = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            polling = Timer.scheduledTimer(withTimeInterval: batteryPollingInterval, repeats: true) { [weak self] _ in
                 self?.pollBattery()
             }
-            readNoise(nil)
+            readNoiseConfiguration()
         case .value(let bytes):
             if state == .ready { receive(bytes) }
         case .writable: flush()
@@ -200,6 +214,30 @@ public final class EarbudSession: ObservableObject {
         readNoise(mode)
     }
 
+    /// Shared transport entry point for the experimentally observed advanced settings.
+    /// The graphical application intentionally does not expose this in v0.1.0.
+    public func setNoiseConfiguration(_ configuration: NoiseConfiguration) {
+        guard state == .ready, !busy, confirmedConfiguration != .known(configuration) else { return }
+        message = nil
+        runAdvancedNoise(configuration)
+    }
+
+    public func activateANC() {
+        setNoiseConfiguration(lastConfirmedANC ?? .adaptive)
+    }
+
+    public func readNoiseConfiguration() {
+        guard state == .ready, !busy else { return }
+        runAdvancedNoise(nil)
+    }
+
+    private func runAdvancedNoise(_ desired: NoiseConfiguration?) {
+        let transaction = AdvancedNoiseTransaction(desired: desired, sequence: sequence())
+        advancedNoise = transaction
+        pendingConfiguration = desired
+        enqueue { try transaction.requestBytes() }
+    }
+
     private func sequence() -> UInt8 {
         defer { nextSequence &+= 1 }
         return nextSequence
@@ -212,9 +250,17 @@ public final class EarbudSession: ObservableObject {
         enqueue { try transaction.requestBytes() }
     }
 
+    public func refreshBattery() { pollBattery() }
+
+    /// Called once for each visible menu panel presentation. A manually disconnected session stays disconnected.
+    public func menuPanelDidOpen() { pollBattery() }
+
     func pollBattery() {
         guard state == .ready else { return }
-        guard !busy else { needsBattery = true; return }
+        guard !busy else {
+            if batteryRead == nil { needsBattery = true }
+            return
+        }
         needsBattery = false
         let transaction = BatteryTransaction(sequence: sequence())
         batteryRead = transaction
@@ -242,10 +288,51 @@ public final class EarbudSession: ObservableObject {
 
     private func receive(_ bytes: [UInt8]) {
         do {
+            if advancedNoise != nil {
+                if let reported = try NoiseTransaction.unsolicitedValue(bytes) {
+                    let state = NoiseConfiguration.reported(reported)
+                    let matchesPending = pendingConfiguration.map { state == .known($0) } ?? false
+                    if !matchesPending {
+                        confirmedConfiguration = state
+                        if case .known(let configuration) = state { remember(configuration) }
+                    }
+                }
+                guard busy, queuedWrite == nil else { return }
+                switch try self.advancedNoise?.receive(bytes) {
+                case .acknowledged:
+                    acknowledged = true
+                    later(10) { self.commandExpired() }
+                case .confirmed:
+                    if let pendingConfiguration {
+                        confirmedConfiguration = .known(pendingConfiguration)
+                        confirmed = legacyMode(for: pendingConfiguration)
+                        remember(pendingConfiguration)
+                    }
+                    complete()
+                case .current(let value):
+                    confirmedConfiguration = value
+                    if case .known(let configuration) = value {
+                        confirmed = legacyMode(for: configuration)
+                    }
+                    if case .known(let configuration) = value { remember(configuration) }
+                    if case .unknown = value { message = "Unrecognized noise configuration reported." }
+                    complete()
+                case .differentState(let value):
+                    confirmedConfiguration = value
+                    message = "Earbuds reported a different noise configuration."
+                case .rejected(let status): commandFailed("Noise command rejected (status \(status)).")
+                case .unexpected: message = "Unexpected noise response."
+                default: break
+                }
+                return
+            }
             let report = try NoiseTransaction.unsolicitedValue(bytes)
             // A requested mode can only complete through the transaction's ACK-then-report path.
-            if let report, pending == nil || NoiseMode.reported(report) != pending {
-                confirmed = NoiseMode.reported(report)
+            if let report {
+                confirmedConfiguration = NoiseConfiguration.reported(report)
+                if pending == nil || NoiseMode.reported(report) != pending {
+                    confirmed = NoiseMode.reported(report)
+                }
             }
             guard busy, queuedWrite == nil else { return }
             if noise != nil {
@@ -258,6 +345,8 @@ public final class EarbudSession: ObservableObject {
                     complete()
                 case .current(let value):
                     confirmed = NoiseMode.reported(value)
+                    confirmedConfiguration = NoiseConfiguration.reported(value)
+                    if case .known(let configuration) = confirmedConfiguration { remember(configuration) }
                     if confirmed == nil { message = "Unrecognized noise mode reported." }
                     complete()
                 case .rejected(let status): commandFailed("Noise command rejected (status \(status)).")
@@ -267,7 +356,7 @@ public final class EarbudSession: ObservableObject {
                 }
             } else if let batteryRead {
                 switch try batteryRead.receive(bytes) {
-                case .battery(let values): battery = values; complete()
+                case .battery(let values): battery = values; batteryUpdatedAt = Date(); complete()
                 case .rejected(let status): commandFailed("Battery read rejected (status \(status)).")
                 case .unrelated: break
                 }
@@ -277,24 +366,44 @@ public final class EarbudSession: ObservableObject {
 
     func commandExpired() {
         guard busy else { return }
-        if pending != nil {
+        if pending != nil || pendingConfiguration != nil {
             confirmed = nil
+            if pendingConfiguration == nil { confirmedConfiguration = nil }
             commandFailed(acknowledged ? "Mode confirmation timed out." : "Mode acknowledgement timed out.")
         } else { commandFailed("Earbud read timed out.") }
     }
 
     private func commandFailed(_ reason: String) {
         message = reason
-        if batteryRead != nil { battery = nil }
+        if batteryRead != nil { battery = nil; batteryUpdatedAt = nil }
         complete()
+    }
+
+    private func remember(_ configuration: NoiseConfiguration) {
+        switch configuration {
+        case .adaptive: lastConfirmedANC = configuration
+        case .noisy(let level): lastConfirmedANC = configuration; lastConfirmedNoisyLevel = level
+        case .commuting(let level): lastConfirmedANC = configuration; lastConfirmedCommutingLevel = level
+        case .normal, .transparency: break
+        }
+    }
+
+    private func legacyMode(for configuration: NoiseConfiguration) -> NoiseMode {
+        switch configuration {
+        case .normal: return .normal
+        case .transparency: return .transparency
+        case .adaptive, .noisy, .commuting: return .anc
+        }
     }
     private func resetCommand() {
         noise = nil
+        advancedNoise = nil
         batteryRead = nil
         queuedWrite = nil
         busy = false
         acknowledged = false
         pending = nil
+        pendingConfiguration = nil
     }
     private func complete() {
         deadline?.invalidate()

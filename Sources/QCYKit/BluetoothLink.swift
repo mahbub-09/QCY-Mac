@@ -7,6 +7,7 @@ public struct EarbudCandidate: Identifiable, Equatable {
     public let signal: Int
     package let matchesModel: Bool
     package let advertisesService: Bool
+    package var retrieved = false
 }
 
 package struct CharacteristicInfo {
@@ -32,6 +33,7 @@ package protocol ControlLink: AnyObject {
     var event: ((LinkEvent) -> Void)? { get set }
     func start()
     func scan()
+    func retrieve()
     func stopScan()
     func connect(_ id: UUID, profileOnly: Bool)
     func subscribe()
@@ -58,15 +60,31 @@ package final class BluetoothLink: NSObject, ControlLink, CBCentralManagerDelega
     package func start() { central = CBCentralManager(delegate: self, queue: .main) }
     package func scan() {
         guard central?.state == .poweredOn else { return }
-        candidates = []
-        peripherals = [:]
         central?.scanForPeripherals(withServices: nil)
     }
+    package func retrieve() { _ = retrieve(knownIdentifiers: []) }
+    // Retrieval does not depend on fresh advertisements and does not establish a local link.
+    @discardableResult
+    package func retrieve(knownIdentifiers: [UUID] = []) -> (connected: Int, known: Int) {
+        guard let central, central.state == .poweredOn else { return (0, 0) }
+        let connected = central.retrieveConnectedPeripherals(withServices: [Self.service])
+        let known = central.retrievePeripherals(withIdentifiers: knownIdentifiers)
+        let found = connected + known
+        for peripheral in found where peripherals[peripheral.identifier] == nil {
+            peripherals[peripheral.identifier] = peripheral
+            candidates.append(EarbudCandidate(id: peripheral.identifier,
+                name: peripheral.name ?? "Unnamed retrieved peripheral", signal: 0,
+                matchesModel: false, advertisesService: false, retrieved: true))
+        }
+        event?(.candidates(candidates))
+        return (connected.count, known.count)
+    }
+
     package func stopScan() { if central?.isScanning == true { central?.stopScan() } }
 
     package func connect(_ id: UUID, profileOnly: Bool) {
         stopScan()
-        guard let p = peripherals[id], central?.state == .poweredOn else {
+        guard let p = peripherals[id] ?? central?.retrievePeripherals(withIdentifiers: [id]).first, central?.state == .poweredOn else {
             event?(.failure("The selected device is unavailable.")); return
         }
         self.profileOnly = profileOnly
@@ -117,7 +135,8 @@ package final class BluetoothLink: NSObject, ControlLink, CBCentralManagerDelega
         let match = manufacturer?.starts(with: [0x1C, 0x52, 0x80, 0x79]) == true
         let candidate = EarbudCandidate(id: id, name: name.components(separatedBy: .controlCharacters).joined(separator: " "),
                                         signal: RSSI.intValue, matchesModel: match || old?.matchesModel == true,
-                                        advertisesService: services.contains(Self.service) || old?.advertisesService == true)
+                                        advertisesService: services.contains(Self.service) || old?.advertisesService == true,
+                                        retrieved: old?.retrieved == true)
         if let index { candidates[index] = candidate } else { candidates.append(candidate) }
         peripherals[id] = peripheral
         event?(.candidates(candidates))
@@ -134,7 +153,14 @@ package final class BluetoothLink: NSObject, ControlLink, CBCentralManagerDelega
     }
     package func centralManager(_ central: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
         guard p === target else { return }
-        event?(.disconnected)
+        if closing {
+            event?(.disconnected)
+        } else if let error {
+            let details = error as NSError
+            event?(.failure("Bluetooth control link disconnected (CoreBluetooth \(details.domain) error \(details.code))."))
+        } else {
+            event?(.disconnected)
+        }
     }
     package func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
         guard !closing, p === target else { return }

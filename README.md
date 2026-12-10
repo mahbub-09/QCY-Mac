@@ -56,7 +56,15 @@ The deployment target tells Xcode which systems may build or launch the binary; 
 
 ## Screenshots
 
-No screenshots are included yet. A public-safe screenshot set requires a fresh capture from the asset-free public build. The private local application artwork and screenshots are intentionally excluded.
+These captures show the public-safe v0.2.1 interface with the verified N20 Pro workflow.
+
+<p>
+  <img src="docs/assets/screenshots/main-dark.png" alt="QCY-Mac connected in Dark appearance with ANC, Noisy level 3 and Left and Right battery percentages" width="360">
+  <img src="docs/assets/screenshots/main-light.png" alt="QCY-Mac connected in Light appearance with ANC, Noisy level 3 and Left and Right battery percentages" width="360">
+</p>
+<p><em>Dark appearance</em> · <em>Light appearance</em></p>
+
+The panel uses native appearance-aware surfaces, confirmed blue selection states and compact individual battery cards.
 
 ## Installation
 
@@ -118,6 +126,14 @@ This copies the icon into the built bundle, adds `CFBundleIconFile`, re-signs th
 6. Wait for the connection, current noise state and Left/Right battery values.
 7. Choose Normal, Transparency or ANC. For ANC, choose Adaptive, Noisy or Commuting and then a verified level where shown.
 8. Wait for the pending state to become confirmed before making another change.
+
+The Settings panel exposes the launch-at-login preference and menu-bar battery display mode. Launch at login remains untested.
+
+<p>
+  <img src="docs/assets/screenshots/settings-dark.png" alt="QCY-Mac Settings panel in Dark appearance" width="360">
+  <img src="docs/assets/screenshots/settings-light.png" alt="QCY-Mac Settings panel in Light appearance" width="360">
+</p>
+<p><em>Settings in Dark and Light appearances</em></p>
 
 macOS audio Bluetooth and QCY-Mac BLE control are separate connections. The earbuds can remain the Mac audio output while QCY-Mac performs its control exchange. A competing QCY controller should be closed during a control session.
 

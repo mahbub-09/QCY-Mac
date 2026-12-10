@@ -42,6 +42,9 @@ xcuserdata/
 .vscode/
 .idea/
 screenshots/
+!docs/assets/
+!docs/assets/screenshots/
+!docs/assets/screenshots/*.png
 *.mobileprovision
 *.provisionprofile
 *.pfx

@@ -5,6 +5,15 @@ local/
 captures/
 logs/
 diagnostics/
+PROJECT_MASTER.md
+*MIGRATION*.md
+*migration*.md
+*handover*.md
+*rollback*
+*backup*.tar*
+*.gitbundle
+recovery-manifest*
+restoration-manifest*
 *.btsnoop*
 btsnoop*
 *.snoop

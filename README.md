@@ -210,7 +210,7 @@ Hardware acceptance was performed by owner report on the one identified N20 Pro 
 - [x] Publish the sanitized v0.2.1 source and documentation.
 - [x] Verify the nine supported noise-control configurations on the known pair.
 - [x] Add individual Left/Right battery presentation and automatic refresh.
-- [ ] Capture public-safe application screenshots.
+- [x] Capture public-safe application screenshots.
 - [ ] Validate launch at login on the target Mac.
 - [ ] Investigate battery zero and charging-case semantics.
 - [ ] Verify additional devices and macOS/Intel combinations.

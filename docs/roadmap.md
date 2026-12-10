@@ -7,10 +7,10 @@
 5. **Native menu bar app v0.1.0.** Rebuilt on 2026-12-09; all 14 offline tests passed; the Release app was locally installed. The owner reported the [GUI and hardware acceptance checklist](architecture.md#gui-and-hardware-acceptance-checklist) successful for the exercised items on one pair. Launch at login was skipped at the owner's request; these reports are not an instrumented app trace.
 6. **Checkpoint 5 · Hardware-accepted macOS v0.1.0.** Committed locally as `05b70016efc18ed02dd93b36ff556b0efe6ba5a9`. The installed app remains the stable v0.1.0 baseline.
 7. **EXP-004 · completed for app-exposed controls.** The Android QCY 4.0.7 capture maps the tested ANC scenes and Noisy/Commuting bars to item 17 fields; see [protocol evidence](protocol.md#exp-004-anc-scene-and-level-fields). Adaptive level range remains unknown. The app exposes no Transparency adjustment.
-8. **Advanced model and CLI · implemented, uncommitted.** Typed settings, unknown-state retention, ACK/state confirmation and explicit diagnostic commands are covered by 20 offline tests. The v0.1.0 GUI remains unchanged.
-9. **EXP-005 · paused.** Eight documented writes were confirmed by ACK and independent state reports. A reported actual shutdown prompt and link drop occurred after Commuting 2; the cause is unknown. Investigate before resuming writes. Remaining Commuting levels/downward transitions, Normal/Transparency transitions, persistence, playback, and controlled reconnect are incomplete. See the [partial record](experiments.md#exp-005-macos-advanced-anc-verification--paused-after-shutdown-event).
+8. **Advanced model and CLI · implemented.** Typed settings, unknown-state retention, ACK/state confirmation and explicit diagnostic commands are covered by the current offline suite. The v0.2.1 application uses the shared transport and codec.
+9. **EXP-005 · completed under ordinary audio connectivity.** All nine documented configurations were confirmed with matching ACKs/state reports and uninterrupted playback. The earlier BLE-only shutdown remains best explained by owner-reported five-minute automatic power-off without ordinary Bluetooth connection, but the original cause was not measured conclusively.
 
-Source publication, a project license and any signed distribution release require separate maintainer decisions.
+The sanitized v0.2.1 source is publicly published under the MIT License. Signed distribution and downloadable binaries remain future work.
 
 ## EXP-005 completion update
 
@@ -20,14 +20,14 @@ The resumed EXP-005 run supersedes the paused status above. The owner reports au
 
 Checkpoint 6 is committed locally as `38ddb57b5f91a478630cd4fc29b48b863f043e1e`. The advanced SwiftUI menu-bar controls are implemented but uncommitted, offline-tested and not installed. They are limited to the nine verified configurations, use device-authoritative confirmation and session-only ANC memory, and await a dedicated hardware acceptance pass. The original 20-test baseline remains green, with one new regression test (21 current); the installed v0.1.0 app remains the baseline.
 
-The v0.2.0 GUI acceptance pass is now complete by owner report. The local v0.2.0 bundle replaced v0.1.All nine configurations, memory behavior, uninterrupted audio, menu lifecycle, case recovery, Bluetooth recovery, relaunch and sleep/wake passed. Normal was restored. The implementation remains uncommitted for final review; launch at login and identifier-only reconnect remain open limitations.
+The v0.2.0 GUI acceptance pass is complete by owner report. The local v0.2.0 bundle replaced v0.1.All nine configurations, memory behavior, uninterrupted audio, menu lifecycle, case recovery, Bluetooth recovery, relaunch and sleep/wake passed. Normal was restored. Launch at login and identifier-only reconnect remain open limitations.
 
-## v0.2.1 · installed interface and battery verification (review)
+## v0.2.1 · public source release and battery verification
 
 
 On 2026-12-10, 31 offline tests passed (13 RCSP and 18 QCYKit), the CLI built, and the public arm64 Release app built with valid local signature and no restricted icon dependency. Bundle ID, version and Bluetooth description were verified. The installed private visual build was reviewed separately; the public target does not publish its artwork. The owner confirmed the v0.2.1 hardware and UI results recorded in the acceptance record. Launch at login remains untested. See [acceptance record](experiments.md#v021-installed-application-acceptance--2026-12-10).
 
-The owner then accepted the neutral frosted panel and single-corner correction. The final modern-glass path has no redundant outer stroke, while selected controls remain blue and the battery threshold is green above 20% / red at or below 20%. Checkpoint 8 is ready for review with changes intentionally uncommitted.
+The owner accepted the neutral frosted panel and single-corner correction. The final modern-glass path has no redundant outer stroke, while selected controls remain blue and the battery threshold is green above 20% / red at or below 20%. These results are recorded in the public v0.2.1 source publication.
 
 ## Checkpoint 7 · Hardware-accepted macOS v0.2.0
 

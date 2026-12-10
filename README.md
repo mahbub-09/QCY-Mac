@@ -1,51 +1,227 @@
+<div align="center">
+
 # QCY-Mac
 
-QCY-Mac v0.2.1 development build is an unofficial native macOS menu bar companion for the **QCY MeloBuds N20 Pro, firmware V2.2.11**. It brings battery reads and noise control to the Mac while the earbuds serve as normal Bluetooth audio output. This is an independent project with no affiliation with or endorsement by QCY.
+### Native control for your QCY earbuds on macOS
 
-The diagnostic CLI successfully switched modes nine times on one physical pair. The listener confirmed the audible effect each time and uninterrupted music through the three playback transitions. The menu bar app builds and passes offline tests. The owner reported successful app acceptance on that pair for the exercised checks; launch at login was skipped. See the [acceptance checklist](docs/architecture.md#gui-and-hardware-acceptance-checklist) for evidence limits.
+An unofficial native macOS menu bar companion for the QCY MeloBuds N20 Pro. QCY-Mac keeps ordinary Bluetooth audio in macOS while providing verified battery reads and noise-control commands through Bluetooth Low Energy.
+
+[![Version](https://img.shields.io/badge/version-0.2.1-2563eb)](CHANGELOG.md) [![Platform](https://img.shields.io/badge/platform-macOS-111827)](docs/hardware.md) [![Swift](https://img.shields.io/badge/Swift-5.9%2B-f05138)](Package.swift) [![Tests](https://img.shields.io/badge/offline%20tests-31%20passing-16a34a)](docs/architecture.md) [![License](https://img.shields.io/badge/license-MIT-16a34a)](LICENSE)
+
+[Features](#features) · [Install](#installation) · [Quick start](#quick-start) · [Architecture](#how-it-works) · [Testing](#testing-and-validation) · [Limitations](#known-limitations) · [Contributing](CONTRIBUTING.md)
+
+</div>
+
+## Overview
+
+QCY-Mac exists for the moment when your earbuds are already paired to a Mac for audio and you want to change noise control or check battery without reaching for your phone. The menu bar application uses the same experimentally verified RCSP exchanges as the diagnostic CLI, carried over CoreBluetooth.
+
+This is an independent project. It is not affiliated with, endorsed by, or sponsored by QCY. Hardware support is intentionally narrow: the reported results apply to one QCY MeloBuds N20 Pro pair on firmware V2.2.11.
 
 ## Features
 
-- A native waveform menu-bar item with explicit device selection, BLE connection status and reconnection.
-- Left and Right battery percentages with automatic reads after connection, when the panel opens, after reconnect/wake and every 30 seconds while connected. Fresh values stay visible during refresh; stale values are not represented as current. Two unequal app-versus-packet comparisons verified side mapping and observed nonzero values. A raw zero is kept distinct from a percentage until zero/unavailable semantics are verified; field three remains unknown.
-- Normal, ANC and Transparency controls. The menu keeps a change pending until the earbuds acknowledge the command and report the requested state.
-- A native menu-bar waveform symbol and Liquid Glass panel on macOS 26 or later, with material-based fallback on older supported versions. A private local ICNS may be supplied for visual acceptance, but it is excluded from the committed source; builds without it use the standard macOS application icon.
-- A debugging CLI with discovery, battery and noise-control workflows.
+- Native SwiftUI menu bar application with a monochrome `waveform` status symbol.
+- Explicit device selection, Bluetooth permission guidance, reconnect handling and confirmed-state feedback.
+- Nine hardware-verified noise configurations:
+  - Normal
+  - Transparency
+  - Adaptive ANC
+  - Noisy ANC levels 1–3
+  - Commuting ANC levels 1–3
+- Individual Left and Right battery percentages from verified nonzero readings.
+- Battery reads after connection, each panel opening, reconnect/wake, and every 30 seconds while connected.
+- Freshness handling that avoids presenting stale values as current; raw zero remains ambiguous.
+- Green battery bars above 20% and red bars at or below 20% for verified percentage readings.
+- Session memory for the last confirmed ANC scene and Noisy/Commuting levels.
+- Native Liquid Glass on macOS 26 and later with a material-based fallback for the macOS 13 deployment target.
+- Optional menu bar display of individual Left and Right percentages.
+- Diagnostic CLI for discovery, read-only inspection, battery reads and verified noise-control workflows.
 
-## Build and install
+Launch at login is implemented as a system preference, but it has not been hardware-accepted. touch controls and firmware management are not supported.
 
-Use a Mac with Xcode and its command-line tools. Development used Apple silicon, Xcode 27.2 and Swift 6.4.2. The application targets macOS 13 or later. From the root of a checkout with the local Swift package:
+## Supported devices and compatibility
+
+| Area | Verified scope |
+| --- | --- |
+| Earbuds | One QCY MeloBuds N20 Pro pair |
+| Firmware | V2.2.11 |
+| Mac hardware | Apple Silicon development and hardware testing |
+| Deployment target | macOS 13 or later at build configuration level |
+| Liquid Glass | macOS 26 and later |
+| Intel Macs | Unverified |
+| Older macOS runtimes | Unverified beyond the deployment target |
+| Other QCY models or firmware | Unverified |
+
+The deployment target tells Xcode which systems may build or launch the binary; it is not a claim that every supported deployment combination has been hardware-tested.
+
+## Screenshots
+
+No screenshots are included yet. A public-safe screenshot set requires a fresh capture from the asset-free public build. The private local application artwork and screenshots are intentionally excluded.
+
+## Installation
+
+QCY-Mac currently requires building from source. No downloadable ZIP, DMG or signed distribution release is available.
+
+### Requirements
+
+- macOS with Xcode and its command-line tools.
+- Apple Silicon is the tested development environment.
+- Recorded toolchain: Xcode 27.2, Swift 6.4.2 and macOS 27.2.1.
+- A QCY MeloBuds N20 Pro pair paired normally in macOS Bluetooth settings.
+
+### Build, test and install
 
 ```sh
-swift build
+git clone https://github.com/smmahbub09/QCY-Mac.git
+cd QCY-Mac
+
 swift test
-xcodebuild -project QCY-Mac.xcodeproj -scheme QCY-Mac -configuration Release -destination 'platform=macOS' -derivedDataPath build build
+swift build --product qcy-discovery
+
+xcodebuild \
+  -project QCY-Mac.xcodeproj \
+  -scheme QCY-Mac \
+  -configuration Release \
+  -arch arm64 \
+  -derivedDataPath build \
+  CODE_SIGNING_ALLOWED=YES \
+  build
+
 mkdir -p "$HOME/Applications"
-ditto "build/Build/Products/Release/QCY-Mac.app" "$HOME/Applications/QCY-Mac.app"
+ditto build/Build/Products/Release/QCY-Mac.app "$HOME/Applications/QCY-Mac.app"
 open "$HOME/Applications/QCY-Mac.app"
 ```
 
-Quit a running copy before updating. Click the waveform icon, choose **Connect** and grant Bluetooth access if prompted. Select your pair and wait for the mode and battery fields. **Settings** controls the menu-bar battery display and launch-at-login preference. The local build uses ad-hoc signing. Distribution signing and notarization remain open release work.
+The local build is ad hoc signed. Distribution signing, notarization and downloadable packaging are future work. Do not disable Gatekeeper globally. Quit the existing copy before updating and keep only one `QCY-Mac.app` bundle in the Applications folder.
 
-For offline CLI usage help, run `.build/debug/qcy-discovery --help`. The `scan`, `battery` and `noise` commands start interactive hardware sessions. Battery and noise operations require a model-matched selection. `noise` reads the complete current item 17 configuration after connecting, then accepts `battery`, `read`, `normal`, `transparency`, `adaptive`, `noisy 1`, `noisy 2`, `noisy 3`, `commuting 1`, `commuting 2`, or `commuting 3`. The legacy `anc` input remains an alias for Adaptive. Each write is complete only after both a matching success acknowledgement and a matching independent state notification. Return disconnects. The debugging CLI is not exposed from the graphical application.
-
-## Development
-
-
-PairFree helped interpret JieLi framing and QCY settings. HciScope helped identify likely controller diagnostics. The project compared jieli-ota-linux's packet builder and transport with the capture. The [source review](docs/protocol.md#external-source-review) links the implementations and their licensing statements. Independently authored source is released under the [MIT License](LICENSE); no third-party source is vendored.
-
-For the EXP-005 read-only investigation, use `.build/debug/qcy-discovery inspect` while ordinary Mac audio remains connected and other QCY controllers are closed. The CLI includes system-connected A002 peripherals and fresh advertisements; retrieval alone does not verify the model. Select only the known N20 Pro. It sends one battery query after subscription, then accepts `battery`, `read` (full current noise tuple), `retrieve` (counts only, no identifiers), or `observe` (60 seconds without application writes). Return closes the local BLE link. This workflow has no noise-setting command.
-
-The `noise` workflow also includes CoreBluetooth retrieval and battery reads; keep ordinary Mac audio connected and other QCY controllers closed throughout testing. EXP-005 verified audio/BLE coexistence beyond five minutes; see the experiment record for evidence and limits.
-
-The v0.2.1 Release app is installed locally at `~/Applications/QCY-Mac.The installed app was tested on the verified N20 Pro pair: all nine noise configurations were confirmed in the interface, with owner-reported audible changes and uninterrupted playback. Noisy and Commuting level memory restored prior values, Normal was restored, and BLE disconnect/reconnect preserved audio. Spotlight was confirmed to launch version 0.2.1. Launch at login remains untested. See the [acceptance record](docs/experiments.md#v021-installed-application-acceptance--2026-12-10). The restricted ICNS remains local and is not part of the committed build.
+The app requests Bluetooth permission through `NSBluetoothAlwaysUsageDescription`. Approve the request in System Settings → Privacy & Security → Bluetooth when macOS presents it.
 
 ### Optional local application icon
 
-The public target builds without a custom application icon. To apply a private ICNS only to a local Release bundle, build normally and run:
+The public target builds without restricted artwork. To apply a private ICNS only to a local built bundle:
 
 ```sh
-scripts/apply-local-icon.sh /path/to/QCY-Mac.app /path/to/private/QCY-Mac.icns
+scripts/apply-local-icon.sh \
+  /path/to/QCY-Mac.app \
+  /path/to/private/QCY-Mac.icns
 ```
 
-The helper copies the supplied icon into the built bundle, adds `CFBundleIconFile`, re-signs the local bundle ad hoc and leaves the source tree unchanged. Do not add the icon to Git or use this step for publication.
+This copies the icon into the built bundle, adds `CFBundleIconFile`, re-signs the local bundle ad hoc, and leaves the source tree unchanged. Never stage or publish the ICNS.
+
+## Quick start
+
+1. Pair both earbuds with macOS using Bluetooth settings.
+2. Select the earbuds as the Mac audio output and start audio if desired.
+3. Close the official QCY app and other QCY control sessions.
+4. Launch QCY-Mac and click the waveform menu bar item.
+5. Choose **Connect**, grant Bluetooth permission if prompted, and select the recognized N20 Pro pair.
+6. Wait for the connection, current noise state and Left/Right battery values.
+7. Choose Normal, Transparency or ANC. For ANC, choose Adaptive, Noisy or Commuting and then a verified level where shown.
+8. Wait for the pending state to become confirmed before making another change.
+
+macOS audio Bluetooth and QCY-Mac BLE control are separate connections. The earbuds can remain the Mac audio output while QCY-Mac performs its control exchange. A competing QCY controller should be closed during a control session.
+
+## How it works
+
+```mermaid
+flowchart LR
+    UI[SwiftUI MenuBarExtra] --> S[EarbudSession]
+    CLI[qcy-discovery CLI] --> K[QCYKit]
+    S --> K
+    K --> B[BluetoothLink / CoreBluetooth]
+    K --> R[RCSP codec and transactions]
+    B --> E[QCY MeloBuds N20 Pro]
+    R --> E
+```
+
+`EarbudSession` owns connection state, device selection, refresh scheduling, pending commands and confirmed state. `QCYKit` shares the CoreBluetooth transport between the app and CLI. RCSP validates framing, sequence matching, acknowledgements and independent device-state reports. The application only exposes the documented model-specific commands. Detailed wire evidence and uncertainty remain in [docs/protocol.md](docs/protocol.md) and [docs/experiments.md](docs/experiments.md).
+
+## Diagnostic CLI
+
+Build the CLI with `swift build --product qcy-discovery`; the executable is `.build/debug/qcy-discovery`.
+
+```sh
+.build/debug/qcy-discovery --help
+.build/debug/qcy-discovery status
+.build/debug/qcy-discovery scan
+.build/debug/qcy-discovery battery
+.build/debug/qcy-discovery noise
+```
+
+The interactive `noise` workflow reads the current item 17 configuration and accepts `normal`, `transparency`, `adaptive`, `noisy 1`, `noisy 2`, `noisy 3`, `commuting 1`, `commuting 2` and `commuting 3`. `anc` is retained as an Adaptive alias. A setting is treated as complete only after a matching success acknowledgement and independent state notification. `inspect` is read-only and intended for controlled diagnostics; it must not be used with a competing QCY controller.
+
+Keep ordinary Mac audio connected during coexistence checks. Select only the recognized N20 Pro. Do not infer or transmit undocumented commands from upstream projects.
+
+## Testing and validation
+
+Automated validation is offline and does not require earbuds:
+
+```sh
+swift test
+swift build --product qcy-discovery
+```
+
+The current baseline is 31 passing tests: 13 RCSP tests and 18 QCYKit tests. The arm64 Release application also builds successfully without the private icon asset. These are local checks; no CI workflow is configured.
+
+Hardware acceptance was performed by owner report on the one identified N20 Pro pair. All nine noise configurations, ANC scene/level memory, uninterrupted audio during changes, BLE reconnect, charging-case recovery, Bluetooth off/on, sleep/wake, quit/relaunch, appearance and error handling were accepted for the exercised checks. Automated tests and owner observations are distinct evidence types.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Earbuds do not appear | Pair them in macOS Bluetooth settings, keep them powered on, and select the recognized N20 Pro from the chooser. |
+| Bluetooth permission error | Approve QCY-Mac under System Settings → Privacy & Security → Bluetooth, then relaunch the app. |
+| No control connection | Keep the earbuds connected as ordinary Mac audio and close the official QCY app or other QCY controllers. |
+| Battery value missing or stale | Keep the control link connected and reopen the panel. Zero and unavailable values are intentionally not converted into percentages. |
+| ANC selection remains pending | Wait for the acknowledgement and independent state report. If it fails, return to Normal and reconnect before retrying. |
+| An older app opens | Quit all copies and keep only `~/Applications/QCY-Mac.app`; rebuild or launch the intended bundle by its exact path. |
+| Unexpected disconnection | Check Mac Bluetooth and audio state, then reconnect from the menu. Do not run competing BLE sessions. |
+
+## Known limitations
+
+- Hardware testing covers only one QCY MeloBuds N20 Pro pair on firmware V2.2.11.
+- Other QCY models and firmware are unverified.
+- Launch at login exists but remains untested.
+- Live hardware validation of the red battery bar at or below 20% is pending.
+- Raw zero and charging-case battery semantics remain unresolved.
+- Identifier-only reconnection without advertisements remains unverified.
+- Touch controls and firmware management are not supported.
+- Older macOS runtimes and Intel Macs remain unverified.
+- Public binary distribution is not available.
+
+## Roadmap
+
+- [x] Publish the sanitized v0.2.1 source and documentation.
+- [x] Verify the nine supported noise-control configurations on the known pair.
+- [x] Add individual Left/Right battery presentation and automatic refresh.
+- [ ] Capture public-safe application screenshots.
+- [ ] Validate launch at login on the target Mac.
+- [ ] Investigate battery zero and charging-case semantics.
+- [ ] Verify additional devices and macOS/Intel combinations.
+- [ ] Complete distribution signing, notarization and a downloadable release.
+- [ ] Establish redistributable application branding.
+
+No dates or compatibility promises are attached to incomplete items.
+
+## Documentation index
+
+| Document | Purpose |
+| --- | --- |
+| [Architecture](docs/architecture.md) | Components, state model and acceptance checklist |
+| [Protocol reference](docs/protocol.md) | Sanitized RCSP and BLE evidence with uncertainty notes |
+| [Experiments](docs/experiments.md) | Controlled research procedures and hardware observations |
+| [Hardware](docs/hardware.md) | Tested model, firmware and development environment |
+| [Roadmap](docs/roadmap.md) | Completed work and open investigations |
+| [CHANGELOG.md](CHANGELOG.md) | Version history |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution and privacy guidance |
+| [LICENSE](LICENSE) | MIT license |
+
+## Contributing
+
+Useful contributions include reproducible bug reports, compatibility observations, documentation improvements, test improvements and carefully validated protocol research. Please do not publish raw captures, Android reports, Bluetooth addresses, peripheral identifiers, credentials or private screenshots in issues or pull requests. Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing the transport or protocol.
+
+## Acknowledgements and disclaimer
+
+QCY-Mac is unofficial and is not affiliated with or endorsed by QCY. QCY and MeloBuds are their respective trademarks. PairFree, HciScope and jieli-ota-linux were consulted for comparison and licensing review; no third-party source is vendored. See the [protocol source review](docs/protocol.md#external-source-review) for links and details.
+
+QCY-Mac is released under the [MIT License](LICENSE).

@@ -15,6 +15,8 @@ The official Android app and Bluetooth HCI logging provided the reference traffi
 
 The application deployment target is macOS 13. The recorded tests establish behavior on the development configuration only. Android, ADB and TShark are research tools and are optional for application builds.
 
+Compatibility boundary: hardware testing covers only the N20 Pro pair and firmware listed above on Apple Silicon. Intel Macs, older macOS runtimes beyond the deployment target, other QCY models and other firmware have not been verified. A deployment target is a build/runtime setting, not a hardware compatibility claim.
+
 ## Resume environment verification · 2026-12-09
 
 | Tool | Result |

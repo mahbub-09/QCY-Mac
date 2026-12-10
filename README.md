@@ -14,6 +14,15 @@ An unofficial native macOS menu bar companion for the QCY MeloBuds N20 Pro. QCY-
 
 </div>
 
+## Download v0.2.1 preview
+
+Download the [QCY-Mac v0.2.1 — Initial Public Preview](https://github.com/smmahbub09/QCY-Mac/releases/tag/v0.2.1) for Apple Silicon Macs:
+
+- [QCY-Mac-v0.2.1-arm64.zip](https://github.com/smmahb09/QCY-Mac/releases/download/v0.2.1/QCY-Mac-v0.2.1-arm64.zip)
+- [SHA256SUMS.txt](https://github.com/smmahb09/QCY-Mac/releases/download/v0.2.1/SHA256SUMS.txt)
+
+Verify the download with `shasum -a 256 -c SHA256SUMS.txt`, extract `QCY-Mac.app` to `~/Applications`, and open it. This is an ad-hoc signed, non-notarized preview; macOS may show a warning and require **Open Anyway** under System Settings → Privacy & Security. Bluetooth access must be approved when requested. The verified hardware scope is one QCY MeloBuds N20 Pro pair on firmware V2.2.11; source builds remain available below.
+
 ## Overview
 
 QCY-Mac exists for the moment when your earbuds are already paired to a Mac for audio and you want to change noise control or check battery without reaching for your phone. The menu bar application uses the same experimentally verified RCSP exchanges as the diagnostic CLI, carried over CoreBluetooth.
@@ -71,7 +80,7 @@ The panel uses native appearance-aware surfaces, confirmed blue selection states
 
 ## Installation
 
-QCY-Mac currently requires building from source. No downloadable ZIP, DMG or signed distribution release is available.
+The preview ZIP above is the quickest installation path. Users who prefer a reproducible source build can follow the instructions below.
 
 ### Requirements
 
@@ -103,7 +112,7 @@ ditto build/Build/Products/Release/QCY-Mac.app "$HOME/Applications/QCY-Mac.app"
 open "$HOME/Applications/QCY-Mac.app"
 ```
 
-The local build is ad hoc signed. Distribution signing, notarization and downloadable packaging are future work. Do not disable Gatekeeper globally. Quit the existing copy before updating and keep only one `QCY-Mac.app` bundle in the Applications folder.
+The local build is ad hoc signed, like the preview release. Developer ID signing and notarization are not provided. Do not disable Gatekeeper globally. Quit the existing copy before updating and keep only one `QCY-Mac.app` bundle in the Applications folder.
 
 The app requests Bluetooth permission through `NSBluetoothAlwaysUsageDescription`. Approve the request in System Settings → Privacy & Security → Bluetooth when macOS presents it.
 

@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/assets/branding/QCY-Mac-Updated.png" alt="QCY-Mac application icon" width="112">
+
 # QCY-Mac
 
 ### Native control for your QCY earbuds on macOS
@@ -34,6 +36,7 @@ This is an independent project. It is not affiliated with, endorsed by, or spons
 - Green battery bars above 20% and red bars at or below 20% for verified percentage readings.
 - Session memory for the last confirmed ANC scene and Noisy/Commuting levels.
 - Native Liquid Glass on macOS 26 and later with a material-based fallback for the macOS 13 deployment target.
+- Original QCY-Mac application artwork bundled automatically in every build, with the same icon available in Finder, Spotlight and the app interface.
 - Optional menu bar display of individual Left and Right percentages.
 - Diagnostic CLI for discovery, read-only inspection, battery reads and verified noise-control workflows.
 
@@ -104,17 +107,9 @@ The local build is ad hoc signed. Distribution signing, notarization and downloa
 
 The app requests Bluetooth permission through `NSBluetoothAlwaysUsageDescription`. Approve the request in System Settings → Privacy & Security → Bluetooth when macOS presents it.
 
-### Optional local application icon
+### Application artwork
 
-The public target builds without restricted artwork. To apply a private ICNS only to a local built bundle:
-
-```sh
-scripts/apply-local-icon.sh \
-  /path/to/QCY-Mac.app \
-  /path/to/private/QCY-Mac.icns
-```
-
-This copies the icon into the built bundle, adds `CFBundleIconFile`, re-signs the local bundle ad hoc, and leaves the source tree unchanged. Never stage or publish the ICNS.
+The repository includes the original QCY-Mac application icon as `App/Resources/QCY-Mac-Updated.icns`; Xcode bundles it automatically, so normal builds require no post-build customization. The companion PNG is included for project documentation. The artwork was created specifically for this project using ChatGPT image generation. It is not an Apple or QCY trademark and does not imply affiliation with OpenAI, Apple or QCY; redistribution is permitted to the extent applicable rights allow.
 
 ## Quick start
 

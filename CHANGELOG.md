@@ -2,14 +2,15 @@
 
 ## 0.2.1 · public source release
 
+- Bundled the original QCY-Mac application artwork in the Xcode target and added the public-safe PNG to the README; Finder, Spotlight, the panel header and About panel now use the same build-integrated icon.
 - Compacted the battery rows, highlighted confirmed controls in blue and added hover and press feedback to the Settings, Quit and About footer. The panel background now uses neutral frosted glass; verified nonzero battery levels at or below 20% display a red progress bar.
 - Refined the menu panel to follow the supplied device/battery/noise-control/footer layout. Removed the visible battery timestamp and manual refresh control.
 - Added automatic battery reads after connection and panel opening, every 30 seconds, and after reconnect/wake. Duplicate requests are suppressed or deferred behind the active transaction.
 - Added native Liquid Glass surfaces on macOS 26+, with system-material fallback, Reduced Transparency and Reduced Motion support; kept the macOS 13 deployment target.
-- Used the separate monochrome waveform SF Symbol for the menu bar. Restricted custom artwork remains local-only; the public target builds with the standard macOS application icon and includes a documented post-build local-icon helper.
+- Kept the separate monochrome waveform SF Symbol for the menu bar; it remains independent of the bundled application icon.
 - Kept verified Left/Right mapping, percentage progress bars for fresh nonzero values, raw-zero ambiguity, and no charging-case estimate.
 - Added regression coverage for panel-open, periodic, duplicate, pending-command, reconnect and disconnected refresh behavior. All 31 offline tests pass. The arm64 Release app and debugging CLI build successfully; the source publication is available for build-from-source use.
-- Completed hardware acceptance for the nine verified noise configurations, scene memory, uninterrupted audio coexistence, BLE reconnect and appearance/error checks on the known N20 Pro pair. Launch at login remains untested. The public target excludes restricted artwork and uses the standard macOS fallback icon.
+- Completed hardware acceptance for the nine verified noise configurations, scene memory, uninterrupted audio coexistence, BLE reconnect and appearance/error checks on the known N20 Pro pair. Launch at login remains untested. The public target now includes the original QCY-Mac artwork as a normal build resource.
 - Finalized the neutral frosted-glass panel, single-corner rendering, blue confirmed-control styling and low-battery threshold without introducing new protocol writes.
 
 ## 0.2.0 · advanced noise control
